@@ -1,0 +1,1397 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoinGecko Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+        
+        .header {
+            background: white;
+            padding: 12px 24px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 13px;
+            color: #6b7280;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .market-stats {
+            display: flex;
+            gap: 24px;
+        }
+        
+        .stat {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .red { color: #dc2626; }
+        .green { color: #16a34a; }
+        
+        .nav {
+            background: white;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 20px;
+        }
+        
+        .gecko-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #8ed1fc 0%, #0693e3 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+        }
+        
+        .nav-menu {
+            display: flex;
+            gap: 32px;
+            list-style: none;
+            margin-left: 48px;
+        }
+        
+        .nav-menu a {
+            text-decoration: none;
+            color: #374151;
+            font-weight: 500;
+        }
+        
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .candy { color: #ec4899; }
+        .portfolio { color: #f59e0b; }
+        
+        .login-btn, .signup-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .login-btn {
+            color: #374151;
+            border: 1px solid #d1d5db;
+            background: white;
+        }
+        
+        .signup-btn {
+            background: #16a34a;
+            color: white;
+        }
+        
+        .main-content {
+            padding: 24px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .page-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #111827;
+        }
+        
+        .page-subtitle {
+            color: #6b7280;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+        
+        .page-subtitle a {
+            color: #3b82f6;
+            text-decoration: none;
+        }
+        
+        .highlights-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .toggle {
+            width: 44px;
+            height: 24px;
+            background: #16a34a;
+            border-radius: 12px;
+            position: relative;
+        }
+        
+        .toggle::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            right: 2px;
+            top: 2px;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 24px;
+            margin-top: 32px;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+        
+        .metric-label {
+            color: #6b7280;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .chart-container {
+            margin-top: 16px;
+            height: 60px;
+            position: relative;
+        }
+        
+        .chart-red {
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Cpath d='M0,30 Q50,15 100,25 T200,35' stroke='%23dc2626' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat center;
+            background-size: contain;
+        }
+        
+        .chart-green {
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'%3E%3Cpath d='M0,45 Q50,35 100,20 T200,10' stroke='%2316a34a' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat center;
+            background-size: contain;
+        }
+        
+        .sections {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 48px;
+            margin-top: 48px;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #111827;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .trending-icon, .gainers-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .trending-icon {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+        }
+        
+        .gainers-icon {
+            background: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+        }
+        
+        .view-more {
+            color: #6b7280;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        
+        .coin-list {
+            list-style: none;
+        }
+        
+        .coin-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        
+        .coin-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .coin-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        
+        .chainlink { background: #375bd2; }
+        .ethereum { background: #627eea; }
+        .sei { background: #d32f2f; }
+        .connex { background: #00d4ff; }
+        .wikicat { background: #8b5a3c; }
+        .light { background: #fbbf24; }
+        
+        .coin-name {
+            font-weight: 500;
+            color: #111827;
+        }
+        
+        .coin-price {
+            text-align: right;
+        }
+        
+        .price {
+            font-weight: 600;
+            color: #111827;
+        }
+        
+        .change {
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        
+        .main-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-top: 24px;
+        }
+        
+        .filter-tabs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            border-bottom: 1px solid #e9ecef;
+            padding: 0 24px;
+        }
+        
+        .tab-item {
+            padding: 10px 15px;
+            background: none;
+            border: none;
+            color: #6c757d;
+            font-size: 14px;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        
+        .tab-item.active {
+            color: #28a745;
+            border-bottom-color: #28a745;
+        }
+        
+        .tab-icon {
+            width: 16px;
+            height: 16px;
+        }
+        
+        .customize-btn {
+            background: none;
+            border: none;
+            color: #6c757d;
+            font-size: 14px;
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+        
+        .crypto-table {
+            width: 100%;
+            margin: 0;
+            border-collapse: collapse;
+        }
+        
+        .crypto-table th {
+            background: #f8f9fa;
+            border: none;
+            padding: 12px 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .crypto-table td {
+            padding: 16px 8px;
+            border-bottom: 1px solid #f1f3f4;
+            vertical-align: middle;
+            font-size: 14px;
+        }
+        
+        .crypto-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .crypto-rank {
+            color: #6c757d;
+            font-weight: 600;
+            width: 40px;
+        }
+        
+        .star-icon {
+            color: #ffc107;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        
+        .crypto-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .crypto-icon-table {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .crypto-name-table {
+            font-weight: 600;
+            color: #1a1a1a;
+            margin: 0;
+        }
+        
+        .crypto-symbol {
+            color: #6c757d;
+            font-size: 13px;
+            margin-left: 8px;
+        }
+        
+        .buy-btn {
+            background-color: #e8f5e8;
+            color: #28a745;
+            border: 1px solid #28a745;
+            border-radius: 20px;
+            padding: 6px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .price-table {
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+        
+        .change-positive {
+            color: #28a745;
+        }
+        
+        .change-negative {
+            color: #dc3545;
+        }
+        
+        .change-neutral {
+            color: #6c757d;
+        }
+        
+        .volume, .market-cap {
+            color: #1a1a1a;
+            font-weight: 500;
+        }
+        
+        .chart-container-table {
+            width: 100px;
+            height: 40px;
+        }
+        
+        .chart-line {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* News Section Styles */
+        .news-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-top: 24px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .news-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 16px;
+        }
+        
+        .news-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #111827;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .news-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+        }
+        
+        .see-more-btn {
+            color: #3b82f6;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+            padding: 8px 16px;
+            border: 1px solid #3b82f6;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        
+        .see-more-btn:hover {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .news-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+        
+        .news-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .news-card:hover {
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+        
+        .news-image {
+            width: 100%;
+            height: 180px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .news-content {
+            padding: 20px;
+        }
+        
+        .news-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .news-category {
+            background: #f3f4f6;
+            color: #374151;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .news-change {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        
+        .news-change.positive {
+            color: #16a34a;
+            background: #dcfce7;
+        }
+        
+        .news-change.negative {
+            color: #dc2626;
+            background: #fef2f2;
+        }
+        
+        .news-card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #111827;
+            line-height: 1.4;
+            margin-bottom: 12px;
+        }
+        
+        .news-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #f3f4f6;
+        }
+        
+        .news-source {
+            color: #6b7280;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        
+        .news-time {
+            color: #9ca3af;
+            font-size: 12px;
+        }
+        
+        .news-tags {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .news-tag {
+            background: #f3f4f6;
+            color: #6b7280;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        /* Footer Styles */
+        .footer-container {
+            max-width: 1200px;
+            margin: 60px auto 0;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 12px 12px 0 0;
+        }
+        
+        .footer-top {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 60px;
+            margin-bottom: 60px;
+        }
+        
+        .footer-logo-section {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        
+        .footer-logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #8dc63f, #39b54a);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        
+        .footer-brand-info {
+            flex: 1;
+        }
+        
+        .footer-brand-name {
+            font-size: 28px;
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 16px;
+        }
+        
+        .footer-brand-description {
+            font-size: 14px;
+            color: #6c757d;
+            line-height: 1.6;
+            max-width: 350px;
+        }
+        
+        .footer-links {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 40px;
+        }
+        
+        .footer-column h4 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 16px;
+        }
+        
+        .footer-column ul {
+            list-style: none;
+        }
+        
+        .footer-column ul li {
+            margin-bottom: 8px;
+        }
+        
+        .footer-column ul li a {
+            color: #6c757d;
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.2s;
+        }
+        
+        .footer-column ul li a:hover {
+            color: #39b54a;
+        }
+        
+        .join-highlight {
+            background-color: #8dc63f;
+            color: white !important;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+        
+        .newsletter-section {
+            background-color: #f8f9fa;
+            padding: 32px;
+            border-radius: 12px;
+            margin-bottom: 40px;
+        }
+        
+        .newsletter-content h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 8px;
+        }
+        
+        .newsletter-content p {
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 20px;
+        }
+        
+        .newsletter-form {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .newsletter-form input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            font-size: 14px;
+            background-color: white;
+        }
+        
+        .newsletter-form input::placeholder {
+            color: #adb5bd;
+        }
+        
+        .newsletter-form button {
+            background-color: #8dc63f;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .newsletter-form button:hover {
+            background-color: #7cb342;
+        }
+        
+        .footer-bottom {
+            border-top: 1px solid #e9ecef;
+            padding-top: 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .copyright {
+            font-size: 14px;
+            color: #6c757d;
+        }
+        
+        .app-downloads {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .app-btn {
+            display: inline-block;
+            height: 40px;
+        }
+        
+        .app-btn img {
+            height: 100%;
+            width: auto;
+            border-radius: 6px;
+        }
+        
+        .disclaimer {
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid #e9ecef;
+        }
+        
+        .disclaimer-title {
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        
+        .disclaimer-text {
+            font-size: 12px;
+            color: #6c757d;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .sections {
+                grid-template-columns: 1fr;
+                gap: 32px;
+            }
+            
+            .news-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .news-header {
+                flex-direction: column;
+                gap: 16px;
+                align-items: flex-start;
+            }
+            
+            .footer-top {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+            
+            .footer-links {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 30px;
+            }
+            
+            .newsletter-form {
+                flex-direction: column;
+            }
+            
+            .footer-bottom {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="market-stats">
+            <div class="stat">Coins: <strong>18,220</strong></div>
+            <div class="stat">Exchanges: <strong>1,344</strong></div>
+            <div class="stat">Market Cap: <strong>$3.99T</strong> <span class="red">▼ 0.1%</span></div>
+            <div class="stat">24h Vol: <strong>$162.078B</strong></div>
+            <div class="stat">Dominance: <strong>BTC 57.8%</strong> <strong>ETH 13.0%</strong></div>
+            <div class="stat">⛽ Gas: <strong>0.168 GWEI</strong></div>
+        </div>
+        <div style="display: flex; gap: 16px;">
+            <button class="login-btn">Login</button>
+            <button class="signup-btn">Sign up</button>
+        </div>
+    </div>
+    
+    <nav class="nav">
+        <div style="display: flex; align-items: center;">
+            <div class="logo">
+                <div class="gecko-icon">🦎</div>
+                coingecko
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#">Cryptocurrencies</a></li>
+                <li><a href="#">Exchanges</a></li>
+                <li><a href="#">NFT</a></li>
+                <li><a href="#">Learn</a></li>
+                <li><a href="#">Products</a></li>
+                <li><a href="#">API</a></li>
+            </ul>
+        </div>
+        <div class="nav-right">
+            <div class="candy">🍬 Candy</div>
+            <div class="portfolio">⭐ Portfolio</div>
+            <div>🔍 Search</div>
+            <div>❓</div>
+        </div>
+    </nav>
+    
+    <div class="main-content">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Cryptocurrency Prices by Market Cap</h1>
+                <div class="page-subtitle">
+                    The global cryptocurrency market cap today is $3.99 Trillion, a <span class="red">▼ 0.1%</span> change in the last 24 hours. 
+                    <a href="#">Read more</a>
+                </div>
+            </div>
+            <div class="highlights-toggle">
+                <span>Highlights</span>
+                <div class="toggle"></div>
+                <span>✓</span>
+            </div>
+        </div>
+        
+        <div class="dashboard">
+            <div class="metric-card">
+                <div class="metric-value">$3,991,482,277,039</div>
+                <div class="metric-label">
+                    Market Cap <span class="red">▼ 0.1%</span>
+                </div>
+                <div class="chart-container chart-red"></div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-value">$162,078,270,589</div>
+                <div class="metric-label">24h Trading Volume</div>
+                <div class="chart-container chart-green"></div>
+            </div>  
+            
+            <div class="metric-card" style="grid-column: 1 / -1;">
+                <div class="sections">
+                    <div>
+                        <div class="section-header">
+                            <div class="section-title">
+                                <div class="trending-icon">🔥</div>
+                                Trending
+                            </div>
+                            <a href="#" class="view-more">View more ></a>
+                        </div>
+                        <ul class="coin-list">
+                            <li class="coin-item">
+                                <div class="coin-info">
+                                    <div class="coin-icon chainlink">CL</div>
+                                    <div class="coin-name">Chainlink</div>
+                                </div>
+                                <div class="coin-price">
+                                    <div class="price">$24.97</div>
+                                    <div class="change red">▼ 0.1%</div>
+                                </div>
+                            </li>
+                            <li class="coin-item">
+                                <div class="coin-info">
+                                    <div class="coin-icon ethereum">ETH</div>
+                                    <div class="coin-name">Ethereum</div>
+                                </div>
+                                <div class="coin-price">
+                                    <div class="price">$4,293.88</div>
+                                    <div class="change red">▼ 1.6%</div>
+                                </div>
+                            </li>
+                            <li class="coin-item">
+                                <div class="coin-info">
+                                    <div class="coin-icon sei">SEI</div>
+                                    <div class="coin-name">Sei</div>
+                                </div>
+                                <div class="coin-price">
+                                    <div class="price">$0.3237</div>
+                                    <div class="change red">▼ 2.0%</div>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div>
+                        <div class="section-header">
+                            <div class="section-title">
+                                <div class="gainers-icon">📈</div>
+                                Top Gainers
+                            </div>
+                            <a href="#" class="view-more">View more ></a>
+                        </div>
+                        <ul class="coin-list">
+                            <li class="coin-item">
+                                <div class="coin-info">
+                                    <div class="coin-icon connex">CX</div>
+                                    <div class="coin-name">Connex</div>
+                                </div>
+                                <div class="coin-price">
+                                    <div class="price">$33.37</div>
+                                    <div class="change green">▲ 41.6%</div>
+                                </div>
+                            </li>
+                            <li class="coin-item">
+                                <div class="coin-info">
+                                    <div class="coin-icon wikicat">WC</div>
+                                    <div class="coin-name">Wiki Cat</div>
+                                </div>
+                                <div class="coin-price">
+                                    <div class="price">$0.001538</div>
+                                    <div class="change green">▲ 41.3%</div>
+                                </div>
+                            </li>
+                            <li class="coin-item">
+                                <div class="coin-info">
+                                    <div class="coin-icon light">LT</div>
+                                    <div class="coin-name">Light</div>
+                                </div>
+                                <div class="coin-price">
+                                    <div class="price">$0.1787</div>
+                                    <div class="change green">▲ 39.2%</div>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <div class="filter-tabs">
+                <button class="tab-item active">
+                    <span class="tab-icon">📊</span> All
+                </button>
+                <button class="tab-item">
+                    <span class="tab-icon">📋</span> Highlights
+                </button>
+                <button class="tab-item">
+                    <span class="tab-icon">🏷</span> Categories
+                </button>
+                <button class="tab-item">
+                    <span class="tab-icon">🔥</span> Proof of Work (PoW)
+                </button>
+                <button class="tab-item">
+                    <span class="tab-icon">🔥</span> Smart Contract Platform
+                </button>
+                <button class="tab-item">
+                    <span class="tab-icon">🔥</span> Layer 1 (L1)
+                </button>
+                <button class="customize-btn">
+                    ⚙ Customize
+                </button>
+            </div>
+
+            <table class="crypto-table">
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">▲ #</th>
+                        <th>Coin</th>
+                        <th></th>
+                        <th>Price</th>
+                        <th>1h</th>
+                        <th>24h</th>
+                        <th>7d</th>
+                        <th>24h Volume</th>
+                        <th>Market Cap</th>
+                        <th>Last 7 Days</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <span class="star-icon">☆</span>
+                            <span class="crypto-rank">1</span>
+                        </td>
+                        <td>
+                            <div class="crypto-info">
+                                <div class="crypto-icon-table" style="background: #f7931a; font-size: 18px;">₿</div>
+                                <div>
+                                    <div class="crypto-name-table">Bitcoin <span class="crypto-symbol">BTC</span></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><button class="buy-btn">Buy</button></td>
+                        <td class="price-table">$116,148</td>
+                        <td class="change-negative">▼ 0.1%</td>
+                        <td class="change-negative">▼ 1.5%</td>
+                        <td class="change-negative">▼ 3.5%</td>
+                        <td class="volume">$43,440,697,112</td>
+                        <td class="market-cap">$2,312,362,719,097</td>
+                        <td>
+                            <div class="chart-container-table">
+                                <svg class="chart-line" viewBox="0 0 100 40">
+                                    <polyline fill="none" stroke="#dc3545" stroke-width="2" points="0,20 20,15 40,25 60,10 80,30 100,35"/>
+                                </svg>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td>
+                            <span class="star-icon">☆</span>
+                            <span class="crypto-rank">2</span>
+                        </td>
+                        <td>
+                            <div class="crypto-info">
+                                <div class="crypto-icon-table" style="background: #627eea;">♦</div>
+                                <div>
+                                    <div class="crypto-name-table">Ethereum <span class="crypto-symbol">ETH</span></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><button class="buy-btn">Buy</button></td>
+                        <td class="price-table">$4,324.58</td>
+                        <td class="change-negative">▼ 0.5%</td>
+                        <td class="change-negative">▼ 4.4%</td>
+                        <td class="change-negative">▼ 0.1%</td>
+                        <td class="volume">$46,414,884,383</td>
+                        <td class="market-cap">$522,084,268,364</td>
+                        <td>
+                            <div class="chart-container-table">
+                                <svg class="chart-line" viewBox="0 0 100 40">
+                                    <polyline fill="none" stroke="#28a745" stroke-width="2" points="0,35 20,30 40,20 60,15 80,10 100,25"/>
+                                </svg>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td>
+                            <span class="star-icon">☆</span>
+                            <span class="crypto-rank">3</span>
+                        </td>
+                        <td>
+                            <div class="crypto-info">
+                                <div class="crypto-icon-table" style="background: #23292f;">✗</div>
+                                <div>
+                                    <div class="crypto-name-table">XRP <span class="crypto-symbol">XRP</span></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><button class="buy-btn">Buy</button></td>
+                        <td class="price-table">$3.01</td>
+                        <td class="change-negative">▼ 0.2%</td>
+                        <td class="change-negative">▼ 3.5%</td>
+                        <td class="change-negative">▼ 6.0%</td>
+                        <td class="volume">$7,315,973,902</td>
+                        <td class="market-cap">$178,860,538,197</td>
+                        <td>
+                            <div class="chart-container-table">
+                                <svg class="chart-line" viewBox="0 0 100 40">
+                                    <polyline fill="none" stroke="#dc3545" stroke-width="2" points="0,15 20,10 40,20 60,30 80,25 100,35"/>
+                                </svg>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td>
+                            <span class="star-icon">☆</span>
+                            <span class="crypto-rank">4</span>
+                        </td>
+                        <td>
+                            <div class="crypto-info">
+                                <div class="crypto-icon-table" style="background: #26a17b;">T</div>
+                                <div>
+                                    <div class="crypto-name-table">Tether <span class="crypto-symbol">USDT</span></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><button class="buy-btn">Buy</button></td>
+                        <td class="price-table">$1.00</td>
+                        <td class="change-positive">▲ 0.0%</td>
+                        <td class="change-positive">▲ 0.0%</td>
+                        <td class="change-positive">▲ 0.1%</td>
+                        <td class="volume">$99,473,658,178</td>
+                        <td class="market-cap">$166,829,520,985</td>
+                        <td>
+                            <div class="chart-container-table">
+                                <svg class="chart-line" viewBox="0 0 100 40">
+                                    <polyline fill="none" stroke="#28a745" stroke-width="2" points="0,20 20,20 40,20 60,20 80,20 100,20"/>
+                                </svg>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td>
+                            <span class="star-icon">☆</span>
+                            <span class="crypto-rank">5</span>
+                        </td>
+                        <td>
+                            <div class="crypto-info">
+                                <div class="crypto-icon-table" style="background: #f3ba2f;">B</div>
+                                <div>
+                                    <div class="crypto-name-table">BNB <span class="crypto-symbol">BNB</span></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><button class="buy-btn">Buy</button></td>
+                        <td class="price-table">$756.84</td>
+                        <td class="change-negative">▼ 0.3%</td>
+                        <td class="change-negative">▼ 2.1%</td>
+                        <td class="change-positive">▲ 5.2%</td>
+                        <td class="volume">$2,847,592,041</td>
+                        <td class="market-cap">$110,248,596,327</td>
+                        <td>
+                            <div class="chart-container-table">
+                                <svg class="chart-line" viewBox="0 0 100 40">
+                                    <polyline fill="none" stroke="#28a745" stroke-width="2" points="0,30 20,35 40,25 60,15 80,10 100,20"/>
+                                </svg>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- News Section -->
+        <section class="news-section">
+            <div class="news-header">
+                <h2 class="news-title">
+                    <div class="news-icon">📰</div>
+                    Latest Crypto News
+                </h2>
+                <a href="#" class="see-more-btn" onclick="loadMoreNews()">See More News</a>
+            </div>
+            <div class="news-grid" id="newsGrid">
+                <!-- News cards will be loaded here -->
+            </div>
+        </section>
+    </div>
+
+    <footer class="footer-container">
+        <div class="footer-top">
+            <div class="footer-logo-section">
+                <div class="footer-logo">🦎</div>
+                <div class="footer-brand-info">
+                    <h2 class="footer-brand-name">coingecko</h2>
+                    <p class="footer-brand-description">
+                        CoinGecko provides a fundamental analysis of the crypto market. In addition to tracking price, volume and market capitalisation, CoinGecko tracks community growth, open-source code development, major events and on-chain metrics.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="footer-links">
+                <div class="footer-column">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">Crypto News</a></li>
+                        <li><a href="#">Bitcoin Treasury</a></li>
+                        <li><a href="#">Crypto Heatmap</a></li>
+                        <li><a href="#">Crypto API</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-column">
+                    <h4>Support</h4>
+                    <ul>
+                        <li><a href="#">Request Form</a></li>
+                        <li><a href="#">Advertising</a></li>
+                        <li><a href="#">Candy Rewards Listing</a></li>
+                        <li><a href="#">Help Center</a></li>
+                        <li><a href="#">Bug Bounty</a></li>
+                        <li><a href="#">FAQ</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-column">
+                    <h4>About CoinGecko</h4>
+                    <ul>
+                        <li><a href="#">About Us</a></li>
+                        <li><a href="#">Careers <span class="join-highlight">Join Us</span></a></li>
+                        <li><a href="#">Branding Guide</a></li>
+                        <li><a href="#">Methodology</a></li>
+                        <li><a href="#">Disclaimer</a></li>
+                        <li><a href="#">Terms of Service</a></li>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Ad Policy</a></li>
+                        <li><a href="#">Cookie Preferences</a></li>
+                        <li><a href="#">Trust Center</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-column">
+                    <h4>Community</h4>
+                    <ul>
+                        <li><a href="#">X/Twitter</a></li>
+                        <li><a href="#">Telegram Chat</a></li>
+                        <li><a href="#">Telegram News</a></li>
+                        <li><a href="#">Instagram</a></li>
+                        <li><a href="#">Reddit</a></li>
+                        <li><a href="#">Discord</a></li>
+                        <li><a href="#">Facebook</a></li>
+                        <li><a href="#">Youtube</a></li>
+                        <li><a href="#">TikTok</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="newsletter-section">
+            <div class="newsletter-content">
+                <h3>Interested to stay up-to-date with cryptocurrencies?</h3>
+                <p>Get the latest crypto news, updates, and reports by subscribing to our free newsletter.</p>
+                <div class="newsletter-form">
+                    <input type="email" placeholder="Enter your email address">
+                    <button type="submit">Subscribe</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer-bottom">
+            <p class="copyright">© 2025 CoinGecko. All Rights Reserved.</p>
+            <div class="app-downloads">
+                <a href="#" class="app-btn">
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 135 40'%3E%3Crect width='135' height='40' rx='5' fill='%23000'/%3E%3Cpath d='M10 10h20v20H10z' fill='%23fff'/%3E%3Ctext x='40' y='16' fill='%23fff' font-size='6'%3EGET IT ON%3C/text%3E%3Ctext x='40' y='28' fill='%23fff' font-size='10' font-weight='bold'%3EGoogle Play%3C/text%3E%3C/svg%3E" alt="Get it on Google Play">
+                </a>
+                <a href="#" class="app-btn">
+                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 135 40'%3E%3Crect width='135' height='40' rx='5' fill='%23000'/%3E%3Cpath d='M15 8l-5 8 5 8 8-8z' fill='%23fff'/%3E%3Ctext x='40' y='16' fill='%23fff' font-size='6'%3EDownload on the%3C/text%3E%3Ctext x='40' y='28' fill='%23fff' font-size='10' font-weight='bold'%3EApp Store%3C/text%3E%3C/svg%3E" alt="Download on the App Store">
+                </a>
+            </div>
+        </div>
+        
+        <div class="disclaimer">
+            <h4 class="disclaimer-title">IMPORTANT DISCLAIMER:</h4>
+            <p class="disclaimer-text">
+                All content provided herein our website, hyperlinked sites, associated applications, forums, blogs, social media accounts and other platforms ("Site") is for your general information only, procured from third party sources. We make no warranties of any kind in relation to our content, including but not limited to accuracy and updatedness. No part of the content that we provide constitutes financial advice, legal advice or any other form of advice meant for your specific reliance for any purpose. Any use or reliance on our content is solely at your own risk and discretion. You should conduct your own research, review, analyse and verify our content before relying on them. Trading is a highly risky activity that can lead to major losses, please therefore consult your financial advisor before making any decision. No content on our Site is meant to be a solicitation or offer.
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        function createNewsCard(news) {
+            return `
+                <div class="news-card" onclick="openNews(${news.id})">
+                    <div class="news-image">
+                        ${news.category}
+                    </div>
+                    <div class="news-content">
+                        <div class="news-meta">
+                            <span class="news-category">${news.category}</span>
+                            <span class="news-change ${news.changeType}">${news.change}</span>
+                        </div>
+                        <h3 class="news-card-title">${news.title}</h3>
+                        <div class="news-footer">
+                            <span class="news-source">${news.source}</span>
+                            <span class="news-time">${news.timeAgo}</span>
+                        </div>
+                        <div class="news-tags">
+                            ${news.tags.map(tag => `<span class="news-tag">${tag}</span>`).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function loadNews() {
+            fetch('/api/news')
+                .then(response => response.json())
+                .then(newsData => {
+                    const newsGrid = document.getElementById('newsGrid');
+                    newsGrid.innerHTML = newsData.map(news => createNewsCard(news)).join('');
+                })
+                .catch(error => {
+                    console.error('Error loading news:', error);
+                    // Fallback to display message
+                    document.getElementById('newsGrid').innerHTML = '<p>Unable to load news at this time.</p>';
+                });
+        }
+
+        function loadMoreNews() {
+            alert('Loading more news...');
+        }
+
+        function openNews(newsId) {
+            console.log('Opening news article:', newsId);
+            alert(`Opening news article ${newsId}`);
+        }
+
+        // Load news when page loads
+        document.addEventListener('DOMContentLoaded', loadNews);
+    </script>
+</body>
+</html>

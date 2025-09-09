@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Attendance Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(to right, rgb(128, 0, 90), rgb(90, 10, 201));
+    }
+
+    .container {
+    color: aliceblue;
+      max-width: 800px;
+      margin: auto;
+      background: rgb(0, 0, 0);
+      padding: 30px;
+      border-radius: 12px;
+     }
+
+    h1 {
+      background-color: black;
+      text-align: center;
+      color: red;
+      margin-bottom: 30px;
+    }
+
+    .student {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .student-name {
+      flex: 1;
+      font-weight: bold;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      padding: 5px 10px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .present {
+      background-color: green;
+      color: white;
+    }
+
+    .absent {
+      background-color: red;
+      color: white;
+    }
+
+    .status {
+      font-style: italic;
+      color: #555;
+      width: 100px;
+    }
+
+    .action-buttons {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+    }
+
+    .mark-all-present {
+      background-color: #28a745;
+      color: white;
+      padding: 10px 20px;
+    }
+
+    .mark-all-absent {
+      background-color: #dc3545;
+      color: white;
+      padding: 10px 20px;
+    }
+
+    .reset-btn {
+      background-color: #007bff;
+      color: white;
+      padding: 10px 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Student Attendance Tracker</h1>
+
+    <div id="students-container"></div>
+
+    <div class="action-buttons">
+      <button class="mark-all-present" onclick="markAll('Present')">Mark All Present</button>
+      <button class="mark-all-absent" onclick="markAll('Absent')">Mark All Absent</button>
+      <button class="reset-btn" onclick="markAll('Not Marked')">Reset Attendance</button>
+    </div>
+
+    <div id="abstu" style="margin-top: 20px;"></div>
+    <button onclick="showAbsentNames()" style="margin-top: 20px;">Show Absent Names</button>
+  </div>
+
+  <script>
+    var total = 200;
+    var attendanceStatus = [];
+
+    for (var i = 1; i <= total; i++) {
+      attendanceStatus[i] = "Not Marked";
+
+      var container = document.getElementById("students-container");
+
+      container.innerHTML += `
+        <div class="student">
+          <div class="student-name">Roll No ${i}</div>
+          <div class="buttons">
+            <button class="present" onclick="mark(${i}, 'Present')">Present</button>
+            <button class="absent" onclick="mark(${i}, 'Absent')">Absent</button>
+          </div>
+          <div class="status" id="status${i}">Not Marked</div>
+        </div>
+      `;
+    }
+    function mark(roll, status) {
+      attendanceStatus[roll] = status;
+      document.getElementById("status" + roll).innerText = status;
+    }
+    function markAll(status) {
+      for (var i = 1; i <= total; i++) {
+        mark(i, status);
+      }
+    }
+    function showAbsentNames() {
+      var absentList = "";
+
+      for (var i = 1; i <= total; i++) {
+        if (attendanceStatus[i] === "Absent") {
+          absentList += "Roll No " + i + ", ";
+        }
+      }
+      var output = document.getElementById("abstu");
+
+      if (absentList === "") {
+        output.innerText = "ALL STUDENTS ARE PRESENT";
+      } else {
+        output.innerText = "Absent Students: " + absentList
+      }
+    }
+  </script>
+
+</body>
+</html>

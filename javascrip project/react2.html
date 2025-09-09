@@ -1,0 +1,882 @@
+import React, { useState, useEffect } from 'react';
+
+const CoinGeckoDashboard = () => {
+  // State management
+  const [loading, setLoading] = useState(true);
+  const [globalData, setGlobalData] = useState(null);
+  const [coinData, setCoinData] = useState([]);
+  const [error, setError] = useState(null);
+  const [activeTab, setActiveTab] = useState('all');
+  const [highlightsEnabled, setHighlightsEnabled] = useState(true);
+
+  // API configuration
+  const API_KEY = 'CG-vaDyP4ig7gywYXWLPT9D11oa';
+  const BASE_URL = 'https://api.coingecko.com/api/v3';
+  
+  const ENDPOINTS = {
+    global: `${BASE_URL}/global`,
+    coins: `${BASE_URL}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=false&price_change_percentage=1h%2C24h%2C7d`,
+    trending: `${BASE_URL}/search/trending`
+  };
+
+  const headers = {
+    'accept': 'application/json',
+    'x-cg-demo-api-key': API_KEY
+  };
+
+  // Utility functions
+  const formatPrice = (price) => {
+    if (price >= 1) {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(price);
+    } else {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 4,
+        maximumFractionDigits: 8
+      }).format(price);
+    }
+  };
+
+  const formatLargeNumber = (num) => {
+    if (num >= 1e12) {
+      return '$' + (num / 1e12).toFixed(2) + 'T';
+    }
+    if (num >= 1e9) {
+      return '$' + (num / 1e9).toFixed(2) + 'B';
+    }
+    if (num >= 1e6) {
+      return '$' + (num / 1e6).toFixed(2) + 'M';
+    }
+    if (num >= 1e3) {
+      return '$' + (num / 1e3).toFixed(2) + 'K';
+    }
+    return '$' + num.toLocaleString();
+  };
+
+  const formatPercentage = (percentage) => {
+    if (percentage === null || percentage === undefined) return { text: '0.0%', color: '#6b7280' };
+    const color = percentage >= 0 ? '#16a34a' : '#dc2626';
+    return { text: `${Math.abs(percentage).toFixed(1)}%`, color };
+  };
+
+  // API functions with error handling
+  const fetchWithRetry = async (url, options = {}, retries = 3) => {
+    for (let i = 0; i < retries; i++) {
+      try {
+        const response = await fetch(url, { ...options, headers });
+        if (response.ok) {
+          return await response.json();
+        }
+        if (response.status === 429) {
+          await new Promise(resolve => setTimeout(resolve, 2000 * (i + 1)));
+          continue;
+        }
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      } catch (error) {
+        if (i === retries - 1) throw error;
+        await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
+      }
+    }
+  };
+
+  const loadGlobalData = async () => {
+    try {
+      const data = await fetchWithRetry(ENDPOINTS.global);
+      setGlobalData(data.data);
+    } catch (error) {
+      console.error('Error loading global data:', error);
+      setError('Failed to load global market data. Please try again later.');
+    }
+  };
+
+  const loadCoinData = async () => {
+    try {
+      const data = await fetchWithRetry(ENDPOINTS.coins);
+      setCoinData(data);
+    } catch (error) {
+      console.error('Error loading coin data:', error);
+      setError('Failed to load cryptocurrency data. Please check your internet connection and try again.');
+    }
+  };
+
+  // Initialize dashboard
+  useEffect(() => {
+    const initDashboard = async () => {
+      setLoading(true);
+      try {
+        await Promise.all([
+          loadGlobalData(),
+          loadCoinData()
+        ]);
+      } catch (error) {
+        console.error('Error initializing dashboard:', error);
+        setError('Failed to initialize dashboard. Please refresh the page to try again.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    initDashboard();
+
+    // Auto refresh every minute
+    const interval = setInterval(async () => {
+      try {
+        await Promise.all([
+          loadGlobalData(),
+          loadCoinData()
+        ]);
+      } catch (error) {
+        console.error('Error refreshing data:', error);
+      }
+    }, 60000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // Get trending coins (first 3)
+  const trendingCoins = coinData.slice(0, 3);
+
+  // Get top gainers
+  const topGainers = coinData
+    .filter(coin => coin.price_change_percentage_24h > 0)
+    .sort((a, b) => b.price_change_percentage_24h - a.price_change_percentage_24h)
+    .slice(0, 3);
+
+  if (loading) {
+    return (
+      <div style={{ 
+        position: 'fixed', 
+        top: '50%', 
+        left: '50%', 
+        transform: 'translate(-50%, -50%)',
+        background: 'white',
+        padding: '30px',
+        borderRadius: '15px',
+        boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '15px'
+      }}>
+        <div style={{
+          width: '30px',
+          height: '30px',
+          border: '3px solid #f3f3f3',
+          borderTop: '3px solid #8dc63f',
+          borderRadius: '50%',
+          animation: 'spin 1s linear infinite'
+        }}></div>
+        <span>Loading market data...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{
+      margin: 0,
+      padding: 0,
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+      background: '#f8f9fa',
+      color: '#333',
+      minHeight: '100vh'
+    }}>
+      <style>{`
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      `}</style>
+
+      {/* Top Stats Bar */}
+      <div style={{
+        background: '#ffffff',
+        padding: '8px 20px',
+        fontSize: '12px',
+        color: '#6b7280',
+        borderBottom: '1px solid #e5e7eb',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between'
+      }}>
+        <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
+          {globalData && (
+            <>
+              <span>Coins: <strong>{globalData.active_cryptocurrencies?.toLocaleString()}</strong></span>
+              <span>Exchanges: <strong>{globalData.markets}</strong></span>
+              <span>Market Cap: <strong>{formatLargeNumber(globalData.total_market_cap.usd)}</strong> 
+                <span style={{ 
+                  color: globalData.market_cap_change_percentage_24h_usd >= 0 ? '#16a34a' : '#dc2626',
+                  marginLeft: '4px'
+                }}>
+                  {globalData.market_cap_change_percentage_24h_usd >= 0 ? '▲' : '▼'} {Math.abs(globalData.market_cap_change_percentage_24h_usd).toFixed(1)}%
+                </span>
+              </span>
+              <span>24h Vol: <strong>{formatLargeNumber(globalData.total_volume.usd)}</strong></span>
+              <span>Dominance: <strong>BTC {globalData.market_cap_percentage.btc?.toFixed(1)}% ETH {globalData.market_cap_percentage.eth?.toFixed(1)}%</strong></span>
+              <span>⛽ Gas: <strong>1,742 GWEI</strong></span>
+            </>
+          )}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <span>⚙</span>
+          <span>👤</span>
+          <span>📱</span>
+          <button style={{
+            background: '#22c55e',
+            color: 'white',
+            border: 'none',
+            padding: '4px 12px',
+            borderRadius: '4px',
+            fontSize: '12px',
+            cursor: 'pointer'
+          }}>Go Ad-free</button>
+        </div>
+      </div>
+
+      {/* Header Navigation */}
+      <nav style={{
+        background: '#ffffff',
+        padding: '12px 20px',
+        borderBottom: '1px solid #e5e7eb',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '32px' }}>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            fontSize: '18px',
+            fontWeight: 'bold'
+          }}>
+            <div style={{
+              width: '24px',
+              height: '24px',
+              background: '#22c55e',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'white',
+              fontSize: '14px'
+            }}>🦎</div>
+            coingecko
+          </div>
+          
+          <div style={{ display: 'flex', gap: '24px' }}>
+            <a href="#" style={{ textDecoration: 'none', color: '#374151', fontSize: '14px' }}>Cryptocurrencies</a>
+            <a href="#" style={{ textDecoration: 'none', color: '#374151', fontSize: '14px' }}>Exchanges</a>
+            <a href="#" style={{ textDecoration: 'none', color: '#374151', fontSize: '14px' }}>NFT</a>
+            <a href="#" style={{ textDecoration: 'none', color: '#374151', fontSize: '14px' }}>Learn</a>
+            <a href="#" style={{ textDecoration: 'none', color: '#374151', fontSize: '14px' }}>Products</a>
+            <a href="#" style={{ textDecoration: 'none', color: '#374151', fontSize: '14px' }}>API</a>
+          </div>
+        </div>
+        
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <span style={{ color: '#ec4899' }}>🍬 Candy</span>
+          <span style={{ color: '#f59e0b' }}>⭐ Portfolio</span>
+          <span>🔍 Search</span>
+          <span>/</span>
+        </div>
+      </nav>
+
+      {/* Promo Banner */}
+      <div style={{
+        background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
+        padding: '16px 20px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        color: 'white'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div>📦</div>
+          <div>
+            <div style={{ fontWeight: 'bold', fontSize: '18px' }}>Get 5 USDC Bonus</div>
+            <div style={{ fontSize: '14px' }}>via Tothemoon Airdrop</div>
+          </div>
+        </div>
+        <button style={{
+          background: '#8b5cf6',
+          color: 'white',
+          border: 'none',
+          padding: '8px 16px',
+          borderRadius: '20px',
+          cursor: 'pointer',
+          fontWeight: 'bold'
+        }}>Get Now</button>
+      </div>
+
+      {/* Success Message */}
+      <div style={{
+        background: '#dcfce7',
+        color: '#16a34a',
+        padding: '12px 20px',
+        borderLeft: '4px solid #16a34a',
+        margin: '16px 20px',
+        borderRadius: '4px'
+      }}>
+        ✅ Signed in successfully.
+      </div>
+
+      {/* Main Content */}
+      <div style={{ padding: '20px' }}>
+        {/* Page Header */}
+        <div style={{ marginBottom: '24px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <h1 style={{ fontSize: '28px', fontWeight: 'bold', margin: 0 }}>Cryptocurrency Prices by Market Cap</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '14px' }}>Highlights</span>
+              <div 
+                style={{
+                  width: '44px',
+                  height: '24px',
+                  background: highlightsEnabled ? '#16a34a' : '#6b7280',
+                  borderRadius: '12px',
+                  position: 'relative',
+                  cursor: 'pointer',
+                  transition: 'all 0.3s ease'
+                }}
+                onClick={() => setHighlightsEnabled(!highlightsEnabled)}
+              >
+                <div style={{
+                  width: '20px',
+                  height: '20px',
+                  background: 'white',
+                  borderRadius: '50%',
+                  position: 'absolute',
+                  right: highlightsEnabled ? '2px' : '22px',
+                  top: '2px',
+                  transition: 'all 0.3s ease'
+                }}></div>
+              </div>
+              <span>✅</span>
+            </div>
+          </div>
+          <div style={{ color: '#6b7280', fontSize: '14px' }}>
+            {globalData && (
+              <>
+                The global cryptocurrency market cap today is {formatLargeNumber(globalData.total_market_cap.usd)}, a{' '}
+                <span style={{ color: globalData.market_cap_change_percentage_24h_usd >= 0 ? '#16a34a' : '#dc2626' }}>
+                  {globalData.market_cap_change_percentage_24h_usd >= 0 ? '▲' : '▼'} {Math.abs(globalData.market_cap_change_percentage_24h_usd).toFixed(1)}%
+                </span>{' '}
+                change in the last 24 hours.{' '}
+                <a href="#" style={{ color: '#3b82f6' }}>Read more</a>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Stats Cards Row */}
+        <div style={{ display: 'flex', gap: '40px', marginBottom: '32px' }}>
+          <div>
+            <div style={{ fontSize: '32px', fontWeight: 'bold', marginBottom: '4px' }}>
+              {globalData ? formatLargeNumber(globalData.total_market_cap.usd) : '$0'}
+            </div>
+            <div style={{ color: '#6b7280', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              Market Cap 
+              {globalData && (
+                <span style={{ 
+                  color: globalData.market_cap_change_percentage_24h_usd >= 0 ? '#16a34a' : '#dc2626' 
+                }}>
+                  {globalData.market_cap_change_percentage_24h_usd >= 0 ? '▲' : '▼'} {Math.abs(globalData.market_cap_change_percentage_24h_usd).toFixed(1)}%
+                </span>
+              )}
+            </div>
+            <div style={{
+              width: '200px',
+              height: '60px',
+              background: '#fee2e2',
+              marginTop: '8px',
+              borderRadius: '4px',
+              position: 'relative',
+              overflow: 'hidden'
+            }}>
+              <svg width="200" height="60" viewBox="0 0 200 60">
+                <polyline
+                  fill="none"
+                  stroke="#dc2626"
+                  strokeWidth="2"
+                  points="0,45 20,40 40,35 60,42 80,38 100,45 120,40 140,35 160,42 180,38 200,45"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: '32px', fontWeight: 'bold', marginBottom: '4px' }}>
+              {globalData ? formatLargeNumber(globalData.total_volume.usd) : '$0'}
+            </div>
+            <div style={{ color: '#6b7280', fontSize: '14px' }}>24h Trading Volume</div>
+            <div style={{
+              width: '200px',
+              height: '60px',
+              background: '#fee2e2',
+              marginTop: '8px',
+              borderRadius: '4px',
+              position: 'relative',
+              overflow: 'hidden'
+            }}>
+              <svg width="200" height="60" viewBox="0 0 200 60">
+                <polyline
+                  fill="none"
+                  stroke="#dc2626"
+                  strokeWidth="2"
+                  points="0,50 20,45 40,40 60,47 80,43 100,50 120,45 140,40 160,47 180,43 200,50"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        {/* Trending and Top Gainers */}
+        <div style={{ display: 'flex', gap: '40px', marginBottom: '32px' }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '16px', fontWeight: 'bold' }}>
+                🔥 Trending
+              </div>
+              <a href="#" style={{ color: '#6b7280', textDecoration: 'none', fontSize: '14px' }}>View more &gt;</a>
+            </div>
+            {trendingCoins.map((coin, index) => (
+              <div key={index} style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '8px 0',
+                borderBottom: index < trendingCoins.length - 1 ? '1px solid #f3f4f6' : 'none'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <img src={coin.image} alt={coin.name} style={{ width: '20px', height: '20px', borderRadius: '50%' }} />
+                  <span style={{ fontWeight: '500' }}>{coin.name}</span>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontWeight: 'bold' }}>{formatPrice(coin.current_price)}</div>
+                  <div style={{
+                    fontSize: '12px',
+                    color: formatPercentage(coin.price_change_percentage_24h).color
+                  }}>
+                    {coin.price_change_percentage_24h >= 0 ? '▲' : '▼'} {formatPercentage(coin.price_change_percentage_24h).text}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ flex: 1 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '16px', fontWeight: 'bold' }}>
+                🚀 Top Gainers
+              </div>
+              <a href="#" style={{ color: '#6b7280', textDecoration: 'none', fontSize: '14px' }}>View more &gt;</a>
+            </div>
+            {topGainers.map((coin, index) => (
+              <div key={index} style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '8px 0',
+                borderBottom: index < topGainers.length - 1 ? '1px solid #f3f4f6' : 'none'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <img src={coin.image} alt={coin.name} style={{ width: '20px', height: '20px', borderRadius: '50%' }} />
+                  <span style={{ fontWeight: '500' }}>{coin.name}</span>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontWeight: 'bold' }}>{formatPrice(coin.current_price)}</div>
+                  <div style={{
+                    fontSize: '12px',
+                    color: '#16a34a'
+                  }}>
+                    ▲ {formatPercentage(coin.price_change_percentage_24h).text}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div style={{
+          display: 'flex',
+          gap: '24px',
+          borderBottom: '1px solid #e5e7eb',
+          marginBottom: '20px',
+          paddingBottom: '8px'
+        }}>
+          {[
+            { id: 'all', label: '📊 All' },
+            { id: 'highlights', label: '📋 Highlights' },
+            { id: 'categories', label: '🏷️ Categories' },
+            { id: 'robotics', label: '🤖 Robotics' },
+            { id: 'trading', label: '📈 Trading Bots' },
+            { id: 'ondo', label: '🔥 Ondo Tokenized Stocks' }
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: activeTab === tab.id ? '#16a34a' : '#6b7280',
+                fontSize: '14px',
+                fontWeight: activeTab === tab.id ? 'bold' : 'normal',
+                cursor: 'pointer',
+                borderBottom: activeTab === tab.id ? '2px solid #16a34a' : 'none',
+                paddingBottom: '8px'
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+          <button style={{
+            background: 'none',
+            border: 'none',
+            color: '#6b7280',
+            fontSize: '14px',
+            cursor: 'pointer'
+          }}>
+            🔧 Customize
+          </button>
+        </div>
+
+        {/* Main Table */}
+        <div style={{ background: 'white', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ background: '#f8f9fa' }}>
+                <th style={{ padding: '12px', textAlign: 'left', fontSize: '12px', fontWeight: '600', color: '#6b7280' }}>#</th>
+                <th style={{ padding: '12px', textAlign: 'left', fontSize: '12px', fontWeight: '600', color: '#6b7280' }}>Coin</th>
+                <th style={{ padding: '12px', textAlign: 'left', fontSize: '12px', fontWeight: '600', color: '#6b7280' }}>Price</th>
+                <th style={{ padding: '12px', textAlign: 'left', fontSize: '12px', fontWeight: '600', color: '#6b7280' }}>1h</th>
+                <th style={{ padding: '12px', textAlign: 'left', fontSize: '12px', fontWeight: '600', color: '#6b7280' }}>24h</th>
+                <th style={{ padding: '12px', textAlign: 'left', fontSize: '12px', fontWeight: '600', color: '#6b7280' }}>7d</th>
+                <th style={{ padding: '12px', textAlign: 'left', fontSize: '12px', fontWeight: '600', color: '#6b7280' }}>24h Volume</th>
+                <th style={{ padding: '12px', textAlign: 'left', fontSize: '12px', fontWeight: '600', color: '#6b7280' }}>Market Cap</th>
+                <th style={{ padding: '12px', textAlign: 'left', fontSize: '12px', fontWeight: '600', color: '#6b7280' }}>Last 7 Days</th>
+              </tr>
+            </thead>
+            <tbody>
+              {coinData.slice(0, 20).map((coin, index) => (
+                <tr key={coin.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <td style={{ padding: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ color: '#fbbf24', cursor: 'pointer' }}>☆</span>
+                      <span style={{ fontWeight: '600' }}>{coin.market_cap_rank || index + 1}</span>
+                    </div>
+                  </td>
+                  <td style={{ padding: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <img src={coin.image} alt={coin.name} style={{ width: '24px', height: '24px', borderRadius: '50%' }} />
+                      <div>
+                        <div style={{ fontWeight: '600' }}>{coin.name}</div>
+                        <div style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase' }}>{coin.symbol}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td style={{ padding: '12px' }}>
+                    <button style={{
+                      background: '#dcfce7',
+                      color: '#16a34a',
+                      border: '1px solid #16a34a',
+                      borderRadius: '12px',
+                      padding: '4px 12px',
+                      fontSize: '12px',
+                      cursor: 'pointer',
+                      marginBottom: '4px'
+                    }}>Buy</button>
+                    <div style={{ fontWeight: '600' }}>{formatPrice(coin.current_price)}</div>
+                  </td>
+                  <td style={{ 
+                    padding: '12px',
+                    color: formatPercentage(coin.price_change_percentage_1h_in_currency).color
+                  }}>
+                    {coin.price_change_percentage_1h_in_currency >= 0 ? '▲' : '▼'} {formatPercentage(coin.price_change_percentage_1h_in_currency).text}
+                  </td>
+                  <td style={{ 
+                    padding: '12px',
+                    color: formatPercentage(coin.price_change_percentage_24h).color
+                  }}>
+                    {coin.price_change_percentage_24h >= 0 ? '▲' : '▼'} {formatPercentage(coin.price_change_percentage_24h).text}
+                  </td>
+                  <td style={{ 
+                    padding: '12px',
+                    color: formatPercentage(coin.price_change_percentage_7d_in_currency).color
+                  }}>
+                    {coin.price_change_percentage_7d_in_currency >= 0 ? '▲' : '▼'} {formatPercentage(coin.price_change_percentage_7d_in_currency).text}
+                  </td>
+                  <td style={{ padding: '12px', fontWeight: '500' }}>{formatLargeNumber(coin.total_volume)}</td>
+                  <td style={{ padding: '12px', fontWeight: '500' }}>{formatLargeNumber(coin.market_cap)}</td>
+                  <td style={{ padding: '12px' }}>
+                    <div style={{
+                      width: '80px',
+                      height: '40px',
+                      background: coin.price_change_percentage_7d_in_currency >= 0 ? '#fef2f2' : '#fef2f2'
+                    }}>
+                      <svg width="80" height="40" viewBox="0 0 80 40">
+                        <polyline
+                          fill="none"
+                          stroke={coin.price_change_percentage_7d_in_currency >= 0 ? '#16a34a' : '#dc2626'}
+                          strokeWidth="2"
+                          points="0,35 10,30 20,25 30,32 40,28 50,35 60,30 70,25 80,32"
+                        />
+                      </svg>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Error Message */}
+        {error && (
+          <div style={{
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#dc2626',
+            padding: '16px',
+            borderRadius: '8px',
+            margin: '16px 0',
+            textAlign: 'center'
+          }}>
+            {error}
+          </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <footer style={{
+        background: '#ffffff',
+        padding: '40px 20px 20px 20px',
+        borderTop: '1px solid #e5e7eb',
+        marginTop: '40px'
+      }}>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          maxWidth: '1200px',
+          margin: '0 auto',
+          gap: '40px'
+        }}>
+          {/* Left Section - Logo and Description */}
+          <div style={{ flex: '1', maxWidth: '400px' }}>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '18px',
+              fontWeight: 'bold',
+              marginBottom: '16px'
+            }}>
+              <div style={{
+                width: '24px',
+                height: '24px',
+                background: '#22c55e',
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'white',
+                fontSize: '14px'
+              }}>🦎</div>
+              coingecko
+            </div>
+            <p style={{
+              color: '#6b7280',
+              fontSize: '14px',
+              lineHeight: '1.6',
+              margin: 0
+            }}>
+              CoinGecko provides a fundamental analysis of the crypto market. In addition to tracking price, volume and market capitalisation, CoinGecko tracks community growth, open-source code development, major events and on-chain metrics.
+            </p>
+          </div>
+
+          {/* Resources Column */}
+          <div style={{ flex: '1' }}>
+            <h4 style={{ fontSize: '14px', fontWeight: 'bold', marginBottom: '16px', margin: 0 }}>Resources</h4>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+              {[
+                'Crypto News',
+                'Bitcoin Treasury',
+                'Crypto Heatmap', 
+                'Crypto API'
+              ].map((item, index) => (
+                <li key={index} style={{ marginBottom: '8px' }}>
+                  <a href="#" style={{ 
+                    color: '#6b7280', 
+                    textDecoration: 'none', 
+                    fontSize: '14px',
+                    transition: 'color 0.2s'
+                  }}>{item}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Support Column */}
+          <div style={{ flex: '1' }}>
+            <h4 style={{ fontSize: '14px', fontWeight: 'bold', marginBottom: '16px', margin: 0 }}>Support</h4>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+              {[
+                'Request Form',
+                'Advertising',
+                'Candy Rewards Listing',
+                'Help Center',
+                'Bug Bounty',
+                'FAQ'
+              ].map((item, index) => (
+                <li key={index} style={{ marginBottom: '8px' }}>
+                  <a href="#" style={{ 
+                    color: '#6b7280', 
+                    textDecoration: 'none', 
+                    fontSize: '14px',
+                    transition: 'color 0.2s'
+                  }}>{item}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* About CoinGecko Column */}
+          <div style={{ flex: '1' }}>
+            <h4 style={{ fontSize: '14px', fontWeight: 'bold', marginBottom: '16px', margin: 0 }}>About CoinGecko</h4>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+              {[
+                { text: 'About Us', highlight: false },
+                { text: 'Careers Join Us', highlight: true },
+                'Branding Guide',
+                'Methodology',
+                'Disclaimer',
+                'Terms of Service',
+                'Privacy Policy',
+                'Ad Policy',
+                'Cookie Preferences',
+                'Trust Center'
+              ].map((item, index) => (
+                <li key={index} style={{ marginBottom: '8px' }}>
+                  <a href="#" style={{ 
+                    color: typeof item === 'object' && item.highlight ? '#22c55e' : '#6b7280',
+                    textDecoration: 'none', 
+                    fontSize: '14px',
+                    transition: 'color 0.2s'
+                  }}>
+                    {typeof item === 'object' ? item.text : item}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Community Column */}
+          <div style={{ flex: '1' }}>
+            <h4 style={{ fontSize: '14px', fontWeight: 'bold', marginBottom: '16px', margin: 0 }}>Community</h4>
+            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+              {[
+                'X/Twitter',
+                'Telegram Chat',
+                'Telegram News',
+                'Instagram',
+                'Reddit',
+                'Discord',
+                'Facebook',
+                'Youtube',
+                'TikTok'
+              ].map((item, index) => (
+                <li key={index} style={{ marginBottom: '8px' }}>
+                  <a href="#" style={{ 
+                    color: '#6b7280', 
+                    textDecoration: 'none', 
+                    fontSize: '14px',
+                    transition: 'color 0.2s'
+                  }}>{item}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        {/* Newsletter Section */}
+        <div style={{
+          maxWidth: '1200px',
+          margin: '40px auto 0 auto',
+          paddingTop: '32px',
+          borderTop: '1px solid #f3f4f6'
+        }}>
+          <h3 style={{ fontSize: '16px', fontWeight: 'bold', marginBottom: '8px' }}>
+            Interested to stay up-to-date with cryptocurrencies?
+          </h3>
+          <p style={{ color: '#6b7280', fontSize: '14px', marginBottom: '16px' }}>
+            Get the latest crypto news, updates, and reports by subscribing to our free newsletter.
+          </p>
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+            <input 
+              type="email"
+              placeholder="Enter your email address"
+              style={{
+                flex: '1',
+                maxWidth: '300px',
+                padding: '12px 16px',
+                border: '1px solid #d1d5db',
+                borderRadius: '8px',
+                fontSize: '14px'
+              }}
+            />
+            <button style={{
+              background: '#22c55e',
+              color: 'white',
+              border: 'none',
+              padding: '12px 24px',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: 'bold',
+              cursor: 'pointer'
+            }}>
+              Subscribe
+            </button>
+          </div>
+        </div>
+
+        {/* Bottom Section */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          maxWidth: '1200px',
+          margin: '32px auto 0 auto',
+          paddingTop: '24px',
+          borderTop: '1px solid #f3f4f6'
+        }}>
+          <div>
+            <p style={{ color: '#6b7280', fontSize: '12px', margin: '0 0 16px 0' }}>
+              © 2025 CoinGecko. All Rights Reserved.
+            </p>
+            <p style={{ color: '#6b7280', fontSize: '11px', margin: 0, lineHeight: '1.4' }}>
+              <strong>IMPORTANT DISCLAIMER:</strong> All content provided herein our website, hyperlinked sites, associated applications, forums, blogs, social media accounts and other platforms ("Site") is for your general information only, procured from third party sources. We make no warranties of any kind in relation to our content, including but not limited to accuracy and updatedness. No part of the content that we provide constitutes financial advice, legal advice or any other form of advice meant for your specific reliance for any purpose. Any use or reliance on our content is solely at your own risk and discretion. You should conduct your own research, review, analyse and verify our content before relying on them. Trading is a highly risky activity that can lead to major losses, please therefore consult your financial advisor before making any decision. No content on our Site is meant to be a solicitation or offer.
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+            <img src="https://via.placeholder.com/120x40/000000/FFFFFF?text=Google+Play" alt="Get it on Google Play" style={{ height: '40px' }} />
+            <img src="https://via.placeholder.com/120x40/000000/FFFFFF?text=App+Store" alt="Download on App Store" style={{ height: '40px' }} />
+            <button style={{
+              background: 'none',
+              border: 'none',
+              color: '#6b7280',
+              fontSize: '18px',
+              cursor: 'pointer'
+            }}>↑</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default CoinGeckoDashboard; 

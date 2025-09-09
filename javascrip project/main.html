@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoinGecko Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #8dc63f;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 12px 24px;
+            border-bottom: 1px solid rgba(229, 231, 235, 0.5);
+            font-size: 13px;
+            color: #6b7280;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .market-stats {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+        
+        .stat {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        
+        .red { color: #dc2626; }
+        .green { color: #16a34a; }
+        
+        .nav {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(229, 231, 235, 0.5);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 20px;
+        }
+        
+        .gecko-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #8ed1fc 0%, #0693e3 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+        }
+        
+        .nav-menu {
+            display: flex;
+            gap: 32px;
+            list-style: none;
+            margin-left: 48px;
+        }
+        
+        .nav-menu a {
+            text-decoration: none;
+            color: #374151;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+        
+        .nav-menu a:hover {
+            color: #0693e3;
+        }
+        
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .candy { color: #ec4899; }
+        .portfolio { color: #f59e0b; }
+        
+        .login-btn, .signup-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .login-btn {
+            color: #374151;
+            border: 1px solid #d1d5db;
+            background: white;
+        }
+        
+        .login-btn:hover {
+            background: #f9fafb;
+        }
+        
+        .signup-btn {
+            background: #16a34a;
+            color: white;
+        }
+        
+        .signup-btn:hover {
+            background: #15803d;
+        }
+        
+        .main-content {
+            padding: 24px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .page-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .page-subtitle {
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 8px;
+            font-size: 14px;
+        }
+        
+        .page-subtitle a {
+            color: #8ed1fc;
+            text-decoration: none;
+        }
+        
+        .highlights-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: white;
+        }
+        
+        .toggle {
+            width: 44px;
+            height: 24px;
+            background: #16a34a;
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .toggle::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            right: 2px;
+            top: 2px;
+            transition: all 0.3s ease;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 32px;
+        }
+        
+        .metric-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+        
+        .metric-label {
+            color: #6b7280;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .sections {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 48px;
+            margin-top: 48px;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #111827;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .trending-icon, .gainers-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        
+        .trending-icon {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+        }
+        
+        .gainers-icon {
+            background: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+        }
+        
+        .view-more {
+            color: #6b7280;
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.3s ease;
+        }
+        
+        .view-more:hover {
+            color: #374151;
+        }
+        
+        .coin-list {
+            list-style: none;
+        }
+        
+        .coin-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid #f3f4f6;
+            transition: background-color 0.3s ease;
+        }
+        
+        .coin-item:hover {
+            background-color: rgba(0, 0, 0, 0.02);
+            border-radius: 8px;
+            margin: 0 -8px;
+            padding: 16px 8px;
+        }
+        
+        .coin-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .coin-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            overflow: hidden;
+        }
+        
+        .coin-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .coin-name {
+            font-weight: 500;
+            color: #111827;
+        }
+        
+        .coin-price {
+            text-align: right;
+        }
+        
+        .price {
+            font-weight: 600;
+            color: #111827;
+        }
+        
+        .change {
+            font-size: 12px;
+            margin-top: 2px;
+            font-weight: 500;
+        }
+        
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            margin-top: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .filter-tabs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            border-bottom: 1px solid #e9ecef;
+            padding: 0 24px;
+            overflow-x: auto;
+        }
+        
+        .tab-item {
+            padding: 10px 15px;
+            background: none;
+            border: none;
+            color: #6c757d;
+            font-size: 14px;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .tab-item:hover {
+            color: #28a745;
+        }
+        
+        .tab-item.active {
+            color: #28a745;
+            border-bottom-color: #28a745;
+        }
+        
+        .crypto-table {
+            width: 100%;
+            margin: 0;
+            border-collapse: collapse;
+        }
+        
+        .crypto-table th {
+            background: #f8f9fa;
+            border: none;
+            padding: 12px 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: left;
+        }
+        
+        .crypto-table td {
+            padding: 16px 8px;
+            border-bottom: 1px solid #f1f3f4;
+            vertical-align: middle;
+            font-size: 14px;
+        }
+        
+        .crypto-table tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .crypto-rank {
+            color: #6c757d;
+            font-weight: 600;
+            width: 40px;
+        }
+        
+        .star-icon {
+            color: #ffc107;
+            cursor: pointer;
+            margin-right: 10px;
+            transition: color 0.3s ease;
+        }
+        
+        .star-icon:hover {
+            color: #ffb300;
+        }
+        
+        .crypto-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .crypto-icon-table {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            overflow: hidden;
+        }
+        
+        .crypto-icon-table img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .crypto-name-table {
+            font-weight: 600;
+            color: #1a1a1a;
+            margin: 0;
+        }
+        
+        .crypto-symbol {
+            color: #6c757d;
+            font-size: 13px;
+            margin-left: 8px;
+            text-transform: uppercase;
+        }
+        
+        .buy-btn {
+            background-color: #e8f5e8;
+            color: #28a745;
+            border: 1px solid #28a745;
+            border-radius: 20px;
+            padding: 6px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .buy-btn:hover {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .price-table {
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+        
+        .change-positive {
+            color: #28a745;
+        }
+        
+        .change-negative {
+            color: #dc3545;
+        }
+        
+        .change-neutral {
+            color: #6c757d;
+        }
+        
+        .volume, .market-cap {
+            color: #1a1a1a;
+            font-weight: 500;
+        }
+        
+        .error-message {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 24px;
+            text-align: center;
+        }
+        
+        @media (max-width: 1024px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .sections {
+                grid-template-columns: 1fr;
+                gap: 32px;
+            }
+            
+            .nav-menu {
+                display: none;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .market-stats {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .page-header {
+                flex-direction: column;
+                gap: 16px;
+                align-items: flex-start;
+            }
+            
+            .crypto-table {
+                font-size: 12px;
+            }
+            
+            .crypto-table th,
+            .crypto-table td {
+                padding: 8px 4px;
+            }
+            
+            .filter-tabs {
+                padding: 0 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <span>Loading market data...</span>
+    </div>
+
+    <div class="header">
+        <div class="market-stats" id="marketStats">
+            <!-- Market stats will be loaded here -->
+        </div>
+        <div style="display: flex; gap: 16px;">
+            <button class="login-btn">Login</button>
+            <button class="signup-btn">Sign up</button>
+        </div>
+    </div>
+    
+    <nav class="nav">
+        <div style="display: flex; align-items: center;">
+            <div class="logo">
+                <div class="gecko-icon">🦎</div>
+                coingecko
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#">Cryptocurrencies</a></li>
+                <li><a href="#">Exchanges</a></li>
+                <li><a href="#">NFT</a></li>
+                <li><a href="#">Learn</a></li>
+                <li><a href="#">Products</a></li>
+                <li><a href="#">API</a></li>
+            </ul>
+        </div>
+        <div class="nav-right">
+            <div class="candy">🍬 Candy</div>
+            <div class="portfolio">⭐ Portfolio</div>
+            <div>🔍 Search</div>
+            <div>❓</div>
+        </div>
+    </nav>
+    
+    <div class="main-content">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Cryptocurrency Prices by Market Cap</h1>
+                <div class="page-subtitle" id="pageSubtitle">
+                    Loading market information...
+                </div>
+            </div>
+            <div class="highlights-toggle">
+                <span>Highlights</span>
+                <div class="toggle"></div>
+                <span>✓</span>
+            </div>
+        </div>
+        
+        <div class="dashboard">
+            <div class="metric-card">
+                <div class="metric-value" id="totalMarketCap">$0</div>
+                <div class="metric-label">
+                    Market Cap <span id="marketCapChange" class="change">Loading...</span>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-value" id="totalVolume">$0</div>
+                <div class="metric-label">24h Trading Volume</div>
+            </div>
+        </div>
+
+        <div class="sections">
+            <div class="metric-card">
+                <div class="section-header">
+                    <div class="section-title">
+                        <div class="trending-icon">🔥</div>
+                        Trending
+                    </div>
+                    <a href="#" class="view-more">View more ></a>
+                </div>
+                <ul class="coin-list" id="trendingCoins">
+                    <!-- Trending coins will be loaded here -->
+                </ul>
+            </div>
+            
+            <div class="metric-card">
+                <div class="section-header">
+                    <div class="section-title">
+                        <div class="gainers-icon">📈</div>
+                        Top Gainers
+                    </div>
+                    <a href="#" class="view-more">View more ></a>
+                </div>
+                <ul class="coin-list" id="topGainers">
+                    <!-- Top gainers will be loaded here -->
+                </ul>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <div class="filter-tabs">
+                <button class="tab-item active">📊 All</button>
+                <button class="tab-item">📋 Highlights</button>
+                <button class="tab-item">🏷 Categories</button>
+                <button class="tab-item">🔥 Proof of Work</button>
+                <button class="tab-item">🔥 Smart Contracts</button>
+                <button class="tab-item">🔥 Layer 1</button>
+                <button class="customize-btn">⚙ Customize</button>
+            </div>
+
+            <table class="crypto-table">
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">▲ #</th>
+                        <th>Coin</th>
+                        <th></th>
+                        <th>Price</th>
+                        <th>1h</th>
+                        <th>24h</th>
+                        <th>7d</th>
+                        <th>24h Volume</th>
+                        <th>Market Cap</th>
+                    </tr>
+                </thead>
+                <tbody id="cryptoTableBody">
+                    <!-- Crypto data will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = 'CG-vaDyP4ig7gywYXWLPT9D11oa';
+        const BASE_URL = 'https://api.coingecko.com/api/v3';
+
+        // API endpoints
+        const ENDPOINTS = {
+            global: `${BASE_URL}/global`,
+            coins: `${BASE_URL}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=false&price_change_percentage=1h%2C24h%2C7d`,
+            trending: `${BASE_URL}/search/trending`
+        };
+
+        // Add API key to headers
+        const headers = {
+            'accept': 'application/json',
+            'x-cg-demo-api-key': API_KEY
+        };
+
+        // Utility functions
+        function formatPrice(price) {
+            if (price >= 1) {
+                return new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency: 'USD',
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(price);
+            } else {
+                return new Intl.NumberFormat('en-US', {
+                    style: 'currency',
+                    currency: 'USD',
+                    minimumFractionDigits: 4,
+                    maximumFractionDigits: 8
+                }).format(price);
+            }
+        }
+
+        function formatLargeNumber(num) {
+            if (num >= 1e12) {
+                return '$' + (num / 1e12).toFixed(2) + 'T';
+            }
+            if (num >= 1e9) {
+                return '$' + (num / 1e9).toFixed(2) + 'B';
+            }
+            if (num >= 1e6) {
+                return '$' + (num / 1e6).toFixed(2) + 'M';
+            }
+            if (num >= 1e3) {
+                return '$' + (num / 1e3).toFixed(2) + 'K';
+            }
+            return '$' + num.toLocaleString();
+        }
+
+        function formatPercentage(percentage) {
+            if (percentage === null || percentage === undefined) return '0.0%';
+            const symbol = percentage >= 0 ? '▲' : '▼';
+            const className = percentage >= 0 ? 'change-positive' : 'change-negative';
+            return `<span class="${className}">${symbol} ${Math.abs(percentage).toFixed(1)}%</span>`;
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = message;
+            document.querySelector('.main-content').appendChild(errorDiv);
+        }
+
+        function hideLoading() {
+            const loading = document.getElementById('loading');
+            if (loading) {
+                loading.style.display = 'none';
+            }
+        }
+
+        // API functions with error handling
+        async function fetchWithRetry(url, options = {}, retries = 3) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, { ...options, headers });
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                    if (response.status === 429) {
+                        // Rate limited, wait and retry
+                        await new Promise(resolve => setTimeout(resolve, 2000 * (i + 1)));
+                        continue;
+                    }
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                } catch (error) {
+                    if (i === retries - 1) throw error;
+                    await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
+                }
+            }
+        }
+
+        async function loadGlobalData() {
+            try {
+                const data = await fetchWithRetry(ENDPOINTS.global);
+                const globalData = data.data;
+                
+                // Update market stats
+                const marketStats = document.getElementById('marketStats');
+                const marketCapChange = globalData.market_cap_change_percentage_24h_usd;
+                const marketCapClass = marketCapChange >= 0 ? 'green' : 'red';
+                const marketCapSymbol = marketCapChange >= 0 ? '▲' : '▼';
+                
+                marketStats.innerHTML = `
+                    <div class="stat">Coins: <strong>${globalData.active_cryptocurrencies.toLocaleString()}</strong></div>
+                    <div class="stat">Exchanges: <strong>${globalData.markets}</strong></div>
+                    <div class="stat">Market Cap: <strong>${formatLargeNumber(globalData.total_market_cap.usd)}</strong> <span class="${marketCapClass}">${marketCapSymbol} ${Math.abs(marketCapChange).toFixed(1)}%</span></div>
+                    <div class="stat">24h Vol: <strong>${formatLargeNumber(globalData.total_volume.usd)}</strong></div>
+                    <div class="stat">Dominance: <strong>BTC ${globalData.market_cap_percentage.btc.toFixed(1)}%</strong> <strong>ETH ${globalData.market_cap_percentage.eth.toFixed(1)}%</strong></div>
+                    <div class="stat">⛽ Gas: <strong>Loading...</strong></div>
+                `;
+
+                // Update dashboard metrics
+                document.getElementById('totalMarketCap').textContent = formatLargeNumber(globalData.total_market_cap.usd);
+                document.getElementById('totalVolume').textContent = formatLargeNumber(globalData.total_volume.usd);
+                document.getElementById('marketCapChange').innerHTML = `${marketCapSymbol} ${Math.abs(marketCapChange).toFixed(1)}%`;
+                document.getElementById('marketCapChange').className = `change ${marketCapClass}`;
+
+                // Update page subtitle
+                document.getElementById('pageSubtitle').innerHTML = `
+                    The global cryptocurrency market cap today is ${formatLargeNumber(globalData.total_market_cap.usd)}, a <span class="${marketCapClass}">${marketCapSymbol} ${Math.abs(marketCapChange).toFixed(1)}%</span> change in the last 24 hours.
+                    <a href="#">Read more</a>
+                `;
+            } catch (error) {
+                console.error('Error loading global data:', error);
+                showError('Failed to load global market data. Please try again later.');
+            }
+        }
+
+        async function loadCoinData() {
+            try {
+                const data = await fetchWithRetry(ENDPOINTS.coins);
+                
+                // Update main table
+                const tableBody = document.getElementById('cryptoTableBody');
+                tableBody.innerHTML = '';
+                
+                data.slice(0, 50).forEach((coin, index) => {
+                    const row = `
+                        <tr>
+                            <td>
+                                <span class="star-icon">☆</span>
+                                <span class="crypto-rank">${coin.market_cap_rank || index + 1}</span>
+                            </td>
+                            <td>
+                                <div class="crypto-info">
+                                    <div class="crypto-icon-table">
+                                        <img src="${coin.image}" alt="${coin.name}" onerror="this.style.display='none'; this.parentNode.innerHTML='${coin.symbol.charAt(0).toUpperCase()}';">
+                                    </div>
+                                    <div>
+                                        <div class="crypto-name-table">${coin.name} <span class="crypto-symbol">${coin.symbol}</span></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><button class="buy-btn">Buy</button></td>
+                            <td class="price-table">${formatPrice(coin.current_price)}</td>
+                            <td>${formatPercentage(coin.price_change_percentage_1h_in_currency)}</td>
+                            <td>${formatPercentage(coin.price_change_percentage_24h)}</td>
+                            <td>${formatPercentage(coin.price_change_percentage_7d_in_currency)}</td>
+                            <td class="volume">${formatLargeNumber(coin.total_volume)}</td>
+                            <td class="market-cap">${formatLargeNumber(coin.market_cap)}</td>
+                        </tr>
+                    `;
+                    tableBody.innerHTML += row;
+                });
+
+                // Update trending section (first 3 coins)
+                const trendingCoins = document.getElementById('trendingCoins');
+                trendingCoins.innerHTML = '';
+                data.slice(0, 3).forEach(coin => {
+                    const item = `
+                        <li class="coin-item">
+                            <div class="coin-info">
+                                <div class="coin-icon">
+                                    <img src="${coin.image}" alt="${coin.name}" onerror="this.style.display='none'; this.parentNode.innerHTML='${coin.symbol.charAt(0).toUpperCase()}';">
+                                </div>
+                                <div class="coin-name">${coin.name}</div>
+                            </div>
+                            <div class="coin-price">
+                                <div class="price">${formatPrice(coin.current_price)}</div>
+                                <div class="change">${formatPercentage(coin.price_change_percentage_24h)}</div>
+                            </div>
+                        </li>
+                    `;
+                    trendingCoins.innerHTML += item;
+                });
+
+                // Update top gainers (coins with highest 24h percentage increase)
+                const gainers = data.filter(coin => coin.price_change_percentage_24h > 0)
+                                  .sort((a, b) => b.price_change_percentage_24h - a.price_change_percentage_24h)
+                                  .slice(0, 3);
+                
+                const topGainers = document.getElementById('topGainers');
+                topGainers.innerHTML = '';
+                gainers.forEach(coin => {
+                    const item = `
+                        <li class="coin-item">
+                            <div class="coin-info">
+                                <div class="coin-icon">
+                                    <img src="${coin.image}" alt="${coin.name}" onerror="this.style.display='none'; this.parentNode.innerHTML='${coin.symbol.charAt(0).toUpperCase()}';">
+                                </div>
+                                <div class="coin-name">${coin.name}</div>
+                            </div>
+                            <div class="coin-price">
+                                <div class="price">${formatPrice(coin.current_price)}</div>
+                                <div class="change">${formatPercentage(coin.price_change_percentage_24h)}</div>
+                            </div>
+                        </li>
+                    `;
+                    topGainers.innerHTML += item;
+                });
+
+            } catch (error) {
+                console.error('Error loading coin data:', error);
+                showError('Failed to load cryptocurrency data. Please check your internet connection and try again.');
+            }
+        }
+
+        async function loadTrendingCoins() {
+            try {
+                const data = await fetchWithRetry(ENDPOINTS.trending);
+                // Trending API data structure is different, we'll use the main coins data instead
+                console.log('Trending data:', data);
+            } catch (error) {
+                console.error('Error loading trending data:', error);
+                // Non-critical, we'll use the main coin data for trending
+            }
+        }
+
+        // Initialize the dashboard
+        async function initDashboard() {
+            try {
+                await Promise.all([
+                    loadGlobalData(),
+                    loadCoinData(),
+                    loadTrendingCoins()
+                ]);
+            } catch (error) {
+                console.error('Error initializing dashboard:', error);
+                showError('Failed to initialize dashboard. Please refresh the page to try again.');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Tab functionality
+        function initTabs() {
+            const tabs = document.querySelectorAll('.tab-item');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                });
+            });
+        }
+
+        // Toggle functionality
+        function initToggle() {
+            const toggle = document.querySelector('.toggle');
+            if (toggle) {
+                toggle.addEventListener('click', () => {
+                    toggle.classList.toggle('active');
+                });
+            }
+        }
+
+        // Refresh data periodically
+        function startAutoRefresh() {
+            setInterval(async () => {
+                try {
+                    await Promise.all([
+                        loadGlobalData(),
+                        loadCoinData()
+                    ]);
+                    console.log('Data refreshed successfully');
+                } catch (error) {
+                    console.error('Error refreshing data:', error);
+                }
+            }, 60000); // Refresh every minute
+        }
+
+        // Initialize everything when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            initDashboard();
+            initTabs();
+            initToggle();
+            startAutoRefresh();
+        });
+
+        // Handle errors gracefully
+        window.addEventListener('error', (event) => {
+            console.error('Global error:', event.error);
+            hideLoading();
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            console.error('Unhandled promise rejection:', event.reason);
+            hideLoading();
+        });
+    </script>
+</body>
+</html>
