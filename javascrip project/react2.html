@@ -8,6 +8,12 @@ const CoinGeckoDashboard = () => {
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('all');
   const [highlightsEnabled, setHighlightsEnabled] = useState(true);
+  const [adFree, setAdFree] = useState(() => {
+    try { return localStorage.getItem('adFree') === '1'; } catch { return false; }
+  });
+  const [buyModalOpen, setBuyModalOpen] = useState(false);
+  const [selectedCoin, setSelectedCoin] = useState(null);
+  const [buyAmount, setBuyAmount] = useState('100');
 
   // API configuration
   const API_KEY = 'CG-vaDyP4ig7gywYXWLPT9D11oa';
@@ -139,6 +145,21 @@ const CoinGeckoDashboard = () => {
     return () => clearInterval(interval);
   }, []);
 
+  // Persist ad-free setting
+  useEffect(() => {
+    try { localStorage.setItem('adFree', adFree ? '1' : '0'); } catch {}
+  }, [adFree]);
+
+  const toggleAdFree = () => setAdFree(v => !v);
+
+  const openBuyModal = (coin) => {
+    setSelectedCoin(coin);
+    setBuyAmount('100');
+    setBuyModalOpen(true);
+  };
+
+  const closeBuyModal = () => setBuyModalOpen(false);
+
   // Get trending coins (first 3)
   const trendingCoins = coinData.slice(0, 3);
 
@@ -226,15 +247,15 @@ const CoinGeckoDashboard = () => {
           <span>⚙</span>
           <span>👤</span>
           <span>📱</span>
-          <button style={{
-            background: '#22c55e',
+          <button onClick={toggleAdFree} style={{
+            background: adFree ? '#16a34a' : '#22c55e',
             color: 'white',
             border: 'none',
             padding: '4px 12px',
             borderRadius: '4px',
             fontSize: '12px',
             cursor: 'pointer'
-          }}>Go Ad-free</button>
+          }}>{adFree ? 'Ad-free On' : 'Go Ad-free'}</button>
         </div>
       </div>
 
@@ -288,31 +309,33 @@ const CoinGeckoDashboard = () => {
       </nav>
 
       {/* Promo Banner */}
-      <div style={{
-        background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
-        padding: '16px 20px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        color: 'white'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div>📦</div>
-          <div>
-            <div style={{ fontWeight: 'bold', fontSize: '18px' }}>Get 5 USDC Bonus</div>
-            <div style={{ fontSize: '14px' }}>via Tothemoon Airdrop</div>
+      {!adFree && (
+        <div style={{
+          background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
+          padding: '16px 20px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          color: 'white'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <div>📦</div>
+            <div>
+              <div style={{ fontWeight: 'bold', fontSize: '18px' }}>Get 5 USDC Bonus</div>
+              <div style={{ fontSize: '14px' }}>via Tothemoon Airdrop</div>
+            </div>
           </div>
+          <button style={{
+            background: '#8b5cf6',
+            color: 'white',
+            border: 'none',
+            padding: '8px 16px',
+            borderRadius: '20px',
+            cursor: 'pointer',
+            fontWeight: 'bold'
+          }}>Get Now</button>
         </div>
-        <button style={{
-          background: '#8b5cf6',
-          color: 'white',
-          border: 'none',
-          padding: '8px 16px',
-          borderRadius: '20px',
-          cursor: 'pointer',
-          fontWeight: 'bold'
-        }}>Get Now</button>
-      </div>
+      )}
 
       {/* Success Message */}
       <div style={{
@@ -582,7 +605,7 @@ const CoinGeckoDashboard = () => {
                     </div>
                   </td>
                   <td style={{ padding: '12px' }}>
-                    <button style={{
+                    <button onClick={() => openBuyModal(coin)} style={{
                       background: '#dcfce7',
                       color: '#16a34a',
                       border: '1px solid #16a34a',
@@ -651,6 +674,46 @@ const CoinGeckoDashboard = () => {
           </div>
         )}
       </div>
+
+      {/* Buy Modal */}
+      {buyModalOpen && selectedCoin && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200
+        }} onClick={closeBuyModal}>
+          <div onClick={(e) => e.stopPropagation()} style={{
+            background: 'white', borderRadius: '12px', padding: '20px', width: '420px', maxWidth: '90%'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0 }}>Buy {selectedCoin.name}</h3>
+              <button onClick={closeBuyModal} style={{ background: 'none', border: 'none', fontSize: '18px', cursor: 'pointer' }}>✕</button>
+            </div>
+            <div style={{ marginBottom: '12px', color: '#6b7280', fontSize: '14px' }}>Current price: {formatPrice(selectedCoin.current_price)}</div>
+            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+              <input type="number" value={buyAmount} onChange={(e) => setBuyAmount(e.target.value)}
+                style={{ flex: 1, padding: '10px', border: '1px solid #e5e7eb', borderRadius: '8px' }} placeholder="Amount in USD" />
+              <button onClick={() => setBuyAmount('100')} style={{ padding: '10px 12px', border: '1px solid #e5e7eb', background: 'white', borderRadius: '8px', cursor: 'pointer' }}>$100</button>
+              <button onClick={() => setBuyAmount('500')} style={{ padding: '10px 12px', border: '1px solid #e5e7eb', background: 'white', borderRadius: '8px', cursor: 'pointer' }}>$500</button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              {[
+                { name: 'Coinbase', url: `https://www.coinbase.com/price/${selectedCoin.id}` },
+                { name: 'Binance', url: `https://www.binance.com/en/price/${selectedCoin.id}` },
+                { name: 'Kraken', url: `https://www.kraken.com/prices/${selectedCoin.id}` },
+                { name: 'OKX', url: `https://www.okx.com/price/${selectedCoin.id}` }
+              ].map((ex) => (
+                <a key={ex.name} href={ex.url} target="_blank" rel="noreferrer" style={{
+                  display: 'inline-block', textAlign: 'center', padding: '10px', borderRadius: '8px',
+                  background: '#16a34a', color: 'white', textDecoration: 'none', fontWeight: 600
+                }}>Buy on {ex.name}</a>
+              ))}
+            </div>
+            <div style={{ marginTop: '12px', fontSize: '12px', color: '#6b7280' }}>
+              You will be redirected to the selected exchange. Amount is for reference.
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Footer */}
       <footer style={{
